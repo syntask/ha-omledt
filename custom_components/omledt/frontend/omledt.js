@@ -239,8 +239,8 @@ function phase2() {
       injectStyle(
         root,
         "phase2-more-info-light",
-        ":host { flex-direction: row !important; flex-wrap: wrap !important; align-items: center !important; } " +
-          ".controls { order: 1 !important; flex-direction: row !important; align-items: center !important; flex: 1 1 auto !important; margin-bottom: 0 !important; } " +
+        ":host { flex-direction: row !important; flex-wrap: wrap !important; align-items: center !important; gap: var(--ha-space-3, 12px) !important; } " +
+          ".controls { order: 1 !important; flex-direction: row !important; align-items: center !important; flex: 1 1 auto !important; margin-bottom: 0 !important; gap: var(--ha-space-3, 12px) !important; } " +
           "ha-icon-button-group { order: -1 !important; } " +
           "ha-more-info-state-header { order: 2 !important; } " +
           ".controls + div { order: 3 !important; flex-basis: 100% !important; }"
