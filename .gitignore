@@ -10,4 +10,5 @@ __pycache__/
 node_modules/
 test-results/
 playwright-report/
+.playwright-cli/
 .DS_Store

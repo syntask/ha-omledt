@@ -2,6 +2,72 @@
 
 Guidance for working on Omledt, distilled from actually testing it.
 
+## What this repo is
+
+Omledt (**O**ptimized **M**obile **L**andscape **E**ntity **D**etail **T**weak,
+pronounced "omlet") is a Home Assistant custom integration that fixes the entity
+**more-info** dialog on short landscape screens. The Echo Show 5's 960×480 is
+the motivating case: there HA's dialog is broken — the brightness slider
+compresses to 216px tall, the content overflows its container by 93px, and the
+power button lands below the fold so you must scroll to reach it.
+
+Omledt ships a frontend module that, on viewports at or below a configurable
+height, flips linear controls horizontal (left = 0%, right = 100%) and resizes
+the controls that cannot be flipped.
+
+**Zero effect on viewports taller than the threshold is a hard requirement** —
+tested, not incidental. A regression there silently degrades the normal desktop
+and portrait-phone experience.
+
+### Architecture in one paragraph
+
+The Python side deliberately does almost nothing: `__init__.py` registers a
+static path and calls `add_extra_js_url()`, and the config/options flow writes
+`frontend/config.json`. All behaviour lives in `frontend/omledt.js`, which the
+browser fetches at startup alongside `config.json`. Options therefore take
+effect on the **next page load**, never immediately. The module observes the
+DOM (piercing shadow roots), patches the controls listed in a `TARGETS`
+registry, and reverts everything when the viewport grows past the threshold.
+
+**When a Home Assistant update breaks a control, the fix is almost always a
+single `TARGETS` entry.** That registry is deliberately the one place that
+describes what to patch, so version drift is a one-line change.
+
+### Structure
+
+```
+custom_components/omledt/
+├── __init__.py            # static path + add_extra_js_url + config.json writer
+├── config_flow.py         # one-step setup, options flow
+├── const.py               # URL_BASE, VERSION, DEFAULTS
+├── manifest.json          # dependencies: frontend, http
+├── strings.json, translations/
+├── frontend/
+│   ├── omledt.js          # ← all the behaviour lives here
+│   └── config.json        # options served to the module (rewritten at runtime)
+└── brand/icon.png
+dev/                       # docker-compose + seeded HA config, live-mounted
+scripts/                   # setup_dev.py (onboard+mint token), verify_seed.py
+tests/                     # pytest (Python) + tests/frontend/ (Playwright)
+docs/                      # how-it-works.md, testing.md, screenshots/
+.github/                   # CI (hassfest, HACS, ruff+pytest), issue/PR templates
+```
+
+### Where to find things
+
+| I want to know… | Read |
+|---|---|
+| What it does, how to install | `README.md` |
+| **Why it works** — the three root causes | `docs/how-it-works.md` |
+| Manual test matrix (viewports × entities) | `docs/testing.md` |
+| Dev setup, adding a `TARGETS` entry | `CONTRIBUTING.md` |
+| Original design, measurements, open questions | `PLAN.md` |
+| How to test without one-shotting yourself | this file |
+| Release history | `CHANGELOG.md` |
+
+Start with `docs/how-it-works.md` when diagnosing breakage after a HA update —
+it exists so nobody has to rediscover the root causes from scratch.
+
 ## The feedback cycle
 
 **Do not one-shot a test.** Write a script, run it once, and you get one data
@@ -55,21 +121,57 @@ Probe incrementally. Querying several unknowns in one expression fails with an
 unhelpful `Cannot read properties of null` — walk the tree one level at a time
 until you know what exists.
 
-### Verifying screenshots are live
+### Screenshots go stale — verify before trusting one
 
-Screenshots silently go stale (window occluded): the file writes, the size
-changes, the content is an old frame. Before trusting any capture, inject an
-unmistakable marker and confirm it appears:
+Headed Chrome that is occluded or minimized stops repainting, so the capture
+returns an old frame. The file writes, its byte size changes, and the image is
+frozen. This cost real time: I asserted against screenshots showing a page I
+had already navigated away from.
 
-```js
-const d = document.createElement("div");
-d.style.cssText = "position:fixed;left:0;top:0;width:300px;height:60px;background:red;z-index:999999";
-d.textContent = "LIVE";
-document.body.appendChild(d);
+**Do not inject a marker div and eyeball it.** That approach is flawed twice
+over:
+
+1. Eyeballing is subjective and easy to get wrong on a busy frame.
+2. HA's dialog is an overlay that can sit *above* a `position:fixed` marker
+   appended to `body`. A perfectly **live** capture can therefore hide the
+   marker, and "stale" becomes indistinguishable from "occluded".
+
+**Do not use `visibility:hidden` on `<home-assistant>` either.** HA's own
+descendants set `visibility: visible` to escape ancestor hiding, so the dialog
+stays painted and the check silently reports "stale" on a live capture. Measured
+here: the center pixel stayed `(250,163,93)` after hiding.
+
+**Use a differential capture** — destroy the page content, which no CSS
+override can rescue:
+
+```bash
+playwright-cli screenshot --filename a.png
+playwright-cli eval "() => { document.body.innerHTML=''; document.documentElement.style.background='#ff00ff'; return 1 }"
+playwright-cli screenshot --filename b.png
 ```
 
-If `LIVE` is missing from the image, the capture is stale — restart the
-browser (`playwright-cli close` then `open`) and re-login.
+Then **sample a pixel** rather than eyeballing or trusting the image viewer:
+
+```bash
+python3 -c "
+from PIL import Image
+a=Image.open('a.png').convert('RGB'); b=Image.open('b.png').convert('RGB')
+print('before', a.getpixel((480,240)), '-> after', b.getpixel((480,240)))
+print('LIVE' if b.getpixel((480,240))==(246,45,247) else 'STALE')"
+```
+
+Two traps this avoids:
+
+- **Hashes alone are ambiguous.** Matching `md5sum` output means either "stale"
+  or "my change had no visual effect". Confirm the blank actually happened
+  before believing it.
+- **The image viewer can serve you a stale render too.** I read back a
+  screenshot that showed a full dialog while the file's own pixels were solid
+  magenta. Trust pixel values from PIL, not what the image appears to show.
+
+Reload to restore state afterwards. If it reports `STALE`, the window is not
+repainting: `playwright-cli close`, `playwright-cli open`, re-login, and
+re-run the observation.
 
 ## Frontend iteration: bust the cache
 
@@ -85,6 +187,11 @@ it hard. Editing the file changes nothing until the URL changes:
 
 Always verify the served bytes match the file (`curl ... | wc -c` vs `wc -c`)
 before blaming the code.
+
+**A version string only busts cache once.** Bumping 1.0.0 → 1.0.5 and then
+setting it *back* to 1.0.0 re-serves the original cached module to any browser
+that already saw 1.0.0 — the URL is identical. Either keep moving forward, or
+start a fresh browser profile.
 
 ## What to assert
 
@@ -102,7 +209,7 @@ At **1920×1080** and **393×852** — the over-application guard:
 - **zero** `style[data-omledt]` elements exist
 
 This guard matters as much as the fix. Tall viewports are untouched by
-construction, and a regression here silently degrades the normal desktop
+construction, and a regression there silently degrades the normal desktop
 experience.
 
 Also worth covering: close/reopen re-applies; `enabled: false` and a lowered
