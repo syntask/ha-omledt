@@ -1,0 +1,13 @@
+name: Test
+on: [push, pull_request]
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+      - run: pip install -r requirements-dev.txt 2>/dev/null || pip install pytest-homeassistant-custom-component ruff
+      - run: ruff check . && ruff format --check .
+      - run: pytest

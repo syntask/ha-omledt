@@ -1,0 +1,13 @@
+{
+  "domain": "omledt",
+  "name": "Omledt",
+  "codeowners": ["@isaac"],
+  "config_flow": true,
+  "dependencies": ["frontend", "http"],
+  "documentation": "https://github.com/isaac/ha-omledt",
+  "issue_tracker": "https://github.com/isaac/ha-omledt/issues",
+  "iot_class": "calculated",
+  "requirements": [],
+  "single_config_entry": true,
+  "version": "1.0.0"
+}

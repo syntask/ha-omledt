@@ -1,0 +1,7 @@
+{
+  "enabled": true,
+  "threshold": 500,
+  "layout": true,
+  "hide_time_row": true,
+  "version": "1.0.0"
+}

@@ -1,0 +1,13 @@
+name: Bug report
+description: Report a bug
+body:
+  - type: input
+    attributes:
+      label: HA version
+    validations:
+      required: true
+  - type: input
+    attributes:
+      label: Viewport
+    validations:
+      required: true

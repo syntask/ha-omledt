@@ -1,0 +1,13 @@
+dev/config/.storage/
+dev/config/home-assistant_v2.db
+dev/config/*.log
+dev/config/deps/
+dev/config/tts/
+dev/config/.env.test
+__pycache__/
+*.pyc
+.pytest_cache/
+node_modules/
+test-results/
+playwright-report/
+.DS_Store

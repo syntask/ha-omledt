@@ -1,0 +1,53 @@
+default_config:
+
+demo:
+
+input_boolean:
+  omledt_dimmer:
+    name: Omledt Dimmer
+  omledt_onoff:
+    name: Omledt On Off
+
+input_number:
+  omledt_level:
+    name: Omledt Level
+    min: 0
+    max: 100
+    step: 1
+
+light:
+  - platform: group
+    name: "Omledt Group"
+    entities:
+      - light.bed_light
+      - light.kitchen_lights
+  - platform: group
+    name: "Omledt RGB Group"
+    entities:
+      - light.office_rgbw_lights
+      - light.living_room_rgbww_lights
+
+template:
+  - light:
+      - name: "Omledt Dimmer Only"
+        state: "{{ states('input_boolean.omledt_dimmer') == 'on' }}"
+        level: "{{ (states('input_number.omledt_level') | float(0)) | round(0) }}"
+        turn_on:
+          - service: input_boolean.turn_on
+            target:
+              entity_id: input_boolean.omledt_dimmer
+        turn_off:
+          - service: input_boolean.turn_off
+            target:
+              entity_id: input_boolean.omledt_dimmer
+  - light:
+      - name: "Omledt On Off Only"
+        state: "{{ states('input_boolean.omledt_onoff') == 'on' }}"
+        turn_on:
+          - service: input_boolean.turn_on
+            target:
+              entity_id: input_boolean.omledt_onoff
+        turn_off:
+          - service: input_boolean.turn_off
+            target:
+              entity_id: input_boolean.omledt_onoff
