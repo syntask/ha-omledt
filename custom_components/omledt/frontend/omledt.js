@@ -84,36 +84,107 @@ function injectStyle(root, key, cssText) {
 }
 
 let scheduled = false;
+let followUps = 0;
+const observedRoots = new WeakSet();
+const observers = [];
+
+// HA renders the more-info dialog progressively: the host element is inserted
+// first, then its shadow root is attached, then its children render. A single
+// MutationObserver pass therefore runs before the targets exist. Re-run a few
+// times with a short delay to catch the later passes.
+const FOLLOW_UP_DELAYS = [150, 400, 900];
+
 function scheduleApply() {
   if (scheduled) return;
   scheduled = true;
-  const cb = () => {
+  const run = () => {
     scheduled = false;
     try {
       applyAll();
     } catch (e) {
       console.warn("Omledt: apply failed", e);
     }
+    if (followUps < FOLLOW_UP_DELAYS.length) {
+      const delay = FOLLOW_UP_DELAYS[followUps++];
+      scheduled = true;
+      setTimeout(run, delay);
+    } else {
+      followUps = 0;
+    }
   };
-  if (window.requestAnimationFrame) window.requestAnimationFrame(cb);
-  else setTimeout(cb, 16);
+  if (window.requestAnimationFrame) window.requestAnimationFrame(run);
+  else setTimeout(run, 16);
+}
+
+// MutationObserver does not descend into shadow DOM, and HA renders the
+// more-info dialog inside HOME-ASSISTANT's shadow root. Observe every shadow
+// root we can reach, and re-scan for new ones after each apply.
+function observeAll() {
+  for (const root of allRoots()) {
+    if (observedRoots.has(root)) continue;
+    observedRoots.add(root);
+    try {
+      const obs = new MutationObserver(() => scheduleApply());
+      obs.observe(root, { childList: true, subtree: true });
+      observers.push(obs);
+    } catch (e) {
+      /* root may not be observable */
+    }
+  }
 }
 
 function flipCssFor(sel) {
+  // The host's own `min-height: 200px` would otherwise win over `height`, and
+  // `align-items: center` parents leave the host content-sized (width 0), so we
+  // clear the min sizes and give the host a definite flex basis.
   if (sel === "ha-control-slider") {
-    return "ha-control-slider { height: var(--control-slider-thickness, 130px) !important; width: 100% !important; }";
+    return (
+      ":host { flex: 1 1 0 !important; min-width: 0 !important; } " +
+      "ha-control-slider { height: var(--control-slider-thickness, 130px) !important; " +
+      "min-height: 0 !important; max-height: none !important; width: 100% !important; }"
+    );
   }
   if (sel === "ha-control-select") {
-    return "ha-control-select { height: var(--control-select-thickness, 130px) !important; width: 100% !important; }";
+    return (
+      ":host { flex: 1 1 0 !important; min-width: 0 !important; } " +
+      "ha-control-select { height: var(--control-select-thickness, 130px) !important; " +
+      "min-height: 0 !important; max-height: none !important; width: 100% !important; }"
+    );
   }
   if (sel === "ha-control-button-group") {
-    return "ha-control-button-group { height: var(--control-button-group-thickness, 100px) !important; width: 100% !important; }";
+    return (
+      ":host { flex: 1 1 0 !important; min-width: 0 !important; } " +
+      "ha-control-button-group { height: var(--control-button-group-thickness, 100px) !important; " +
+      "min-height: 0 !important; max-height: none !important; width: 100% !important; }"
+    );
   }
   if (sel === "ha-control-switch") {
-    return "ha-control-switch { height: var(--control-switch-thickness, 130px) !important; width: 100% !important; }";
+    return (
+      ":host { flex: 1 1 0 !important; min-width: 0 !important; } " +
+      "ha-control-switch { height: var(--control-switch-thickness, 130px) !important; " +
+      "min-height: 0 !important; max-height: none !important; width: 100% !important; }"
+    );
   }
   if (sel === ".buttons") {
-    return ".buttons { flex-direction: row !important; height: var(--control-switch-thickness, 130px) !important; width: 100% !important; } .buttons ha-control-button { flex: 1 1 0 !important; height: 100% !important; }";
+    return (
+      ":host { flex: 1 1 0 !important; min-width: 0 !important; } " +
+      ".buttons { flex-direction: row !important; height: var(--control-switch-thickness, 130px) !important; " +
+      "min-height: 0 !important; max-height: none !important; width: 100% !important; } " +
+      ".buttons ha-control-button { flex: 1 1 0 !important; height: 100% !important; }"
+    );
+  }
+  return "";
+}
+
+function extraCssFor(host, sel) {
+  // The colour-temp gradient is hardcoded `to bottom`; when the slider is
+  // flipped horizontal it must run left→right to stay meaningful. This style
+  // is injected into the picker's own shadow root, so target the slider.
+  if (host === "light-color-temp-picker" && sel === "ha-control-slider") {
+    return (
+      "ha-control-slider { --control-slider-background: " +
+      "linear-gradient(to right, var(--gradient)) !important; }"
+    );
   }
   return "";
 }
@@ -145,7 +216,9 @@ function applyTargets() {
             el.removeAttribute("vertical");
           }
         });
-        const cssText = t.mode === "flip" ? flipCssFor(t.sel) : fitCssFor(t.sel);
+        const cssText =
+          (t.mode === "flip" ? flipCssFor(t.sel) : fitCssFor(t.sel)) +
+          extraCssFor(t.host, t.sel);
         if (cssText) {
           injectStyle(root, `target-${t.host}-${t.sel.replace(/[^a-z]/g, "")}`, cssText);
         }
@@ -215,10 +288,19 @@ function revertAll() {
 }
 
 function versionGuard() {
+  if (versionGuard.warned) return;
   try {
-    const v = localStorage.getItem("ha-version");
-    if (v && !v.startsWith("2026.12")) {
+    const raw = localStorage.getItem("ha-version");
+    if (!raw) return;
+    let v = raw;
+    try {
+      v = JSON.parse(raw); // stored JSON-encoded, e.g. "\"2026.12.0\""
+    } catch (e) {
+      /* keep raw */
+    }
+    if (typeof v === "string" && !v.startsWith("2026.12")) {
       console.warn(`Omledt: untested HA version ${v}`);
+      versionGuard.warned = true;
     }
   } catch (e) {}
 }
@@ -235,6 +317,7 @@ function applyAll() {
   versionGuard();
   applyTargets();
   phase2();
+  observeAll(); // catch shadow roots created by this pass
 }
 
 (async function init() {
@@ -248,5 +331,6 @@ function applyAll() {
   else mql.addListener(onChange);
   const observer = new MutationObserver(() => scheduleApply());
   if (document.body) observer.observe(document.body, { childList: true, subtree: true });
+  observeAll();
   applyAll();
 })();

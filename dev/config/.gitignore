@@ -1,3 +1,4 @@
 *
 !*.yaml
-!.gitignoreknown_devices.yaml
+!.gitignore
+known_devices.yaml
