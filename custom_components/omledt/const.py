@@ -2,11 +2,9 @@
 
 DOMAIN = "omledt"
 URL_BASE = "/omledt"
-VERSION = "1.0.1"
+VERSION = "1.0.3"
 
 DEFAULTS = {
     "enabled": True,
     "threshold": 500,
-    "layout": True,
-    "hide_time_row": True,
 }

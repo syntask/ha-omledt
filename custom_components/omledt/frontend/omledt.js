@@ -1,5 +1,5 @@
 /* Omledt frontend module */
-const DEFAULTS = { enabled: true, threshold: 500, layout: true, hide_time_row: true };
+const DEFAULTS = { enabled: true, threshold: 500 };
 
 let config = { ...DEFAULTS, version: "1.0.0" };
 
@@ -134,40 +134,46 @@ function observeAll() {
 }
 
 function flipCssFor(sel) {
-  // The host's own `min-height: 200px` would otherwise win over `height`, and
-  // `align-items: center` parents leave the host content-sized (width 0), so we
-  // clear the min sizes and give the host a definite flex basis.
+  // `.controls` is a column flex container with `align-items: center`, so a
+  // content-sized host plus `width: 100%` on the inner control is circular and
+  // collapses to 0. Give the host a definite width instead. The host's own
+  // `min-height: 200px` would also win over `height`, so clear the min sizes.
+  // The tighter bottom margin reclaims the last few px of overflow at 960x480;
+  // HA's own `.controls > *` rule sets 24px (space-6).
+  const host =
+    ":host { width: 100% !important; flex: 0 0 auto !important; min-width: 0 !important; " +
+    "margin-bottom: var(--ha-space-4, 16px) !important; } ";
   if (sel === "ha-control-slider") {
     return (
-      ":host { flex: 1 1 0 !important; min-width: 0 !important; } " +
+      host +
       "ha-control-slider { height: var(--control-slider-thickness, 130px) !important; " +
       "min-height: 0 !important; max-height: none !important; width: 100% !important; }"
     );
   }
   if (sel === "ha-control-select") {
     return (
-      ":host { flex: 1 1 0 !important; min-width: 0 !important; } " +
+      host +
       "ha-control-select { height: var(--control-select-thickness, 130px) !important; " +
       "min-height: 0 !important; max-height: none !important; width: 100% !important; }"
     );
   }
   if (sel === "ha-control-button-group") {
     return (
-      ":host { flex: 1 1 0 !important; min-width: 0 !important; } " +
+      host +
       "ha-control-button-group { height: var(--control-button-group-thickness, 100px) !important; " +
       "min-height: 0 !important; max-height: none !important; width: 100% !important; }"
     );
   }
   if (sel === "ha-control-switch") {
     return (
-      ":host { flex: 1 1 0 !important; min-width: 0 !important; } " +
+      host +
       "ha-control-switch { height: var(--control-switch-thickness, 130px) !important; " +
       "min-height: 0 !important; max-height: none !important; width: 100% !important; }"
     );
   }
   if (sel === ".buttons") {
     return (
-      ":host { flex: 1 1 0 !important; min-width: 0 !important; } " +
+      host +
       ".buttons { flex-direction: row !important; height: var(--control-switch-thickness, 130px) !important; " +
       "min-height: 0 !important; max-height: none !important; width: 100% !important; } " +
       ".buttons ha-control-button { flex: 1 1 0 !important; height: 100% !important; }"
@@ -229,42 +235,6 @@ function applyTargets() {
   }
 }
 
-function phase2() {
-  if (!config.layout) return;
-  try {
-    const hosts = findAll("more-info-light");
-    for (const host of hosts) {
-      const root = host.shadowRoot;
-      if (!root) continue;
-      injectStyle(
-        root,
-        "phase2-more-info-light",
-        ":host { flex-direction: row !important; flex-wrap: wrap !important; align-items: center !important; gap: var(--ha-space-3, 12px) !important; } " +
-          ".controls { order: 1 !important; flex-direction: row !important; align-items: center !important; flex: 1 1 auto !important; margin-bottom: 0 !important; gap: var(--ha-space-3, 12px) !important; } " +
-          "ha-icon-button-group { order: -1 !important; } " +
-          "ha-more-info-state-header { order: 2 !important; } " +
-          ".controls + div { order: 3 !important; flex-basis: 100% !important; }"
-      );
-    }
-  } catch (e) {
-    console.warn("Omledt: phase2 light failed", e);
-  }
-  try {
-    const headers = findAll("ha-more-info-state-header");
-    for (const host of headers) {
-      const root = host.shadowRoot;
-      if (!root) continue;
-      let cssText = ".state { font-size: 24px !important; }";
-      if (config.hide_time_row) {
-        cssText += " .time-row { display: none !important; }";
-      }
-      injectStyle(root, "phase2-state-header", cssText);
-    }
-  } catch (e) {
-    console.warn("Omledt: phase2 header failed", e);
-  }
-}
-
 function revertAll() {
   try {
     // restore vertical attributes
@@ -316,7 +286,6 @@ function applyAll() {
   }
   versionGuard();
   applyTargets();
-  phase2();
   observeAll(); // catch shadow roots created by this pass
 }
 

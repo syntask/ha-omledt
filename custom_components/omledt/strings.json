@@ -17,9 +17,7 @@
         "description": "Configure Omledt behaviour.",
         "data": {
           "enabled": "Enabled",
-          "threshold": "Viewport height threshold (px)",
-          "layout": "Phase 2 light dialog layout",
-          "hide_time_row": "Hide time row"
+          "threshold": "Viewport height threshold (px)"
         }
       }
     }

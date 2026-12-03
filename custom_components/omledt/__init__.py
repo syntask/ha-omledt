@@ -29,8 +29,6 @@ def _write_config_sync(entry: ConfigEntry) -> None:
     payload = {
         "enabled": bool(cfg["enabled"]),
         "threshold": int(cfg["threshold"]),
-        "layout": bool(cfg["layout"]),
-        "hide_time_row": bool(cfg.get("hide_time_row", DEFAULTS["hide_time_row"])),
         "version": VERSION,
     }
     CONFIG_JSON.write_text(json.dumps(payload, indent=2) + "\n")

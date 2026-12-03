@@ -19,8 +19,6 @@ dialogs usable on short landscape screens (e.g. Echo Show 5, 960×480).
 |---|---|---|
 | enabled | true | Master switch |
 | threshold | 500 | Apply when viewport height ≤ this (px) |
-| layout | true | Phase 2 light dialog layout |
-| hide_time_row | true | Hide "time ago" row |
 
 ## How it works
 

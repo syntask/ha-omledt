@@ -43,8 +43,6 @@ class OmledtOptionsFlow(config_entries.OptionsFlow):
             {
                 vol.Optional("enabled", default=options.get("enabled", True)): bool,
                 vol.Optional("threshold", default=options.get("threshold", 500)): int,
-                vol.Optional("layout", default=options.get("layout", True)): bool,
-                vol.Optional("hide_time_row", default=options.get("hide_time_row", True)): bool,
             }
         )
         return self.async_show_form(step_id="init", data_schema=schema)

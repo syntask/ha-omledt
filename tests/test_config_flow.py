@@ -39,8 +39,9 @@ async def test_options_flow_persists(hass: HomeAssistant):
     assert result["type"] == data_entry_flow.FlowResultType.FORM
     result = await hass.config_entries.options.async_configure(
         result["flow_id"],
-        {"enabled": False, "threshold": 400, "layout": False, "hide_time_row": False},
+        {"enabled": False, "threshold": 400},
     )
     assert result["type"] == data_entry_flow.FlowResultType.CREATE_ENTRY
     assert entry.options["enabled"] is False
     assert entry.options["threshold"] == 400
+    assert set(entry.options) == {"enabled", "threshold"}

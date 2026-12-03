@@ -150,17 +150,23 @@ playwright-cli eval "() => { document.body.innerHTML=''; document.documentElemen
 playwright-cli screenshot --filename b.png
 ```
 
-Then **sample a pixel** rather than eyeballing or trusting the image viewer:
+Then **sample pixels** rather than eyeballing or trusting the image viewer:
 
 ```bash
 python3 -c "
 from PIL import Image
-a=Image.open('a.png').convert('RGB'); b=Image.open('b.png').convert('RGB')
-print('before', a.getpixel((480,240)), '-> after', b.getpixel((480,240)))
-print('LIVE' if b.getpixel((480,240))==(246,45,247) else 'STALE')"
+b=Image.open('b.png').convert('RGB')
+n=len(b.getcolors(maxcolors=1000000) or [])
+print('distinct colours:', n, '->', 'LIVE' if n==1 else 'STALE')"
 ```
 
-Two traps this avoids:
+Do **not** compare against an expected RGB value — the blank colour came back
+as `(243,44,248)` where I'd hard-coded `(246,45,247)`, so exact matching
+reported STALE on a perfectly live capture. "Exactly one distinct colour" is
+the property that actually matters: the page was destroyed, so nothing but the
+background can be in the frame.
+
+Two further traps this avoids:
 
 - **Hashes alone are ambiguous.** Matching `md5sum` output means either "stale"
   or "my change had no visual effect". Confirm the blank actually happened
@@ -198,10 +204,20 @@ start a fresh browser profile.
 At **960×480** (the motivating device):
 
 - slider has no `vertical` attribute, `aria-orientation="horizontal"`,
-  `width > height`
+  `width > height` **and `width > 0`**
 - `ha-more-info-info`: `scrollHeight - clientHeight === 0` (no overflow)
 - power button bounding box `bottom <= 480`
-- injected `style[data-omledt]` count > 0
+- injected `style[data-omledt]` count > 0, and every one of them is a
+  `target-*` key (any `phase2-*` key means a reverted change crept back)
+- layout is HA's own: `more-info-light` and its `.controls` are both
+  `flex-direction: column`, **no element has `order !== 0`**, and the state
+  header sits above `.controls`
+- `.state` computes to `36px` (HA's default) and `.time-row` is visible with
+  non-empty text
+
+The `width > 0` and `order === 0` checks are the two that catch regressions
+the others miss: the host collapses to 0px if the `:host` rule loses its
+definite width, and a leftover `order` means phase 2 is still being applied.
 
 At **1920×1080** and **393×852** — the over-application guard:
 
