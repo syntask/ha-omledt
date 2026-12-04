@@ -26,7 +26,7 @@ const TARGETS = [
   { host: "ha-state-control-valve-position", sel: "ha-control-slider", mode: "flip" },
   { host: "ha-state-control-valve-buttons", sel: "ha-control-button-group", mode: "flip" },
   { host: "ha-state-control-alarm_control_panel-modes", sel: "ha-control-select", mode: "flip" },
-  { host: "light-color-temp-picker", sel: "ha-control-slider", mode: "flip" },
+  { host: "light-color-temp-picker", sel: "ha-control-slider", mode: "flip", inverted: true },
   { host: "ha-state-control-toggle", sel: "ha-control-switch", mode: "flip" },
   { host: "ha-state-control-lock-toggle", sel: "ha-control-switch", mode: "flip" },
   { host: "ha-state-control-valve-toggle", sel: "ha-control-switch", mode: "flip" },
@@ -184,13 +184,13 @@ function flipCssFor(sel) {
 
 function extraCssFor(host, sel) {
   // The colour-temp gradient is hardcoded `to bottom`; when the slider is
-  // flipped horizontal it must run left→right to stay meaningful. This style
+  // flipped horizontal we also drop its `inverted` attribute, so the gradient
+  // runs left→right (warm→cool) to match the non-inverted handle. This style
   // is injected into the picker's own shadow root, so target the slider.
   if (host === "light-color-temp-picker" && sel === "ha-control-slider") {
     return (
       "ha-control-slider { --control-slider-background: " +
-      "linear-gradient(to right, var(--gradient)) !important; }"
-    );
+      "linear-gradient(to right, var(--gradient)) !important; }"    );
   }
   return "";
 }
@@ -221,6 +221,10 @@ function applyTargets() {
             el.setAttribute("data-omledt-vertical", "");
             el.removeAttribute("vertical");
           }
+          if (t.mode === "flip" && t.inverted && el.hasAttribute("inverted")) {
+            el.setAttribute("data-omledt-inverted", "");
+            el.removeAttribute("inverted");
+          }
         });
         const cssText =
           (t.mode === "flip" ? flipCssFor(t.sel) : fitCssFor(t.sel)) +
@@ -243,6 +247,14 @@ function revertAll() {
         root.querySelectorAll("[data-omledt-vertical]").forEach((el) => {
           el.setAttribute("vertical", "");
           el.removeAttribute("data-omledt-vertical");
+        });
+      } catch (e) {}
+    });
+    allRoots().forEach((root) => {
+      try {
+        root.querySelectorAll("[data-omledt-inverted]").forEach((el) => {
+          el.setAttribute("inverted", "");
+          el.removeAttribute("data-omledt-inverted");
         });
       } catch (e) {}
     });
