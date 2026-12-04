@@ -9,7 +9,7 @@ This is useful for anyone who runs the Home Assistant Companion App or other 3rd
 
 ## Install
 
-[![Open your Home Assistant instance and open a repository inside the Home Assistant Community Store.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=isaac&repository=ha-omledt&category=integration)
+[![Open your Home Assistant instance and open a repository inside the Home Assistant Community Store.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=syntask&repository=ha-omledt&category=integration)
 
 1. Add this repository as a custom repository in HACS (category: Integration).
 2. Download "Omledt".
