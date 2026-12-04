@@ -84,6 +84,7 @@ function injectStyle(root, key, cssText) {
 }
 
 let scheduled = false;
+let applying = false;
 let followUps = 0;
 const observedRoots = new WeakSet();
 const observers = [];
@@ -95,14 +96,17 @@ const observers = [];
 const FOLLOW_UP_DELAYS = [150, 400, 900];
 
 function scheduleApply() {
-  if (scheduled) return;
+  if (scheduled || applying) return;
   scheduled = true;
   const run = () => {
     scheduled = false;
+    applying = true;
     try {
       applyAll();
     } catch (e) {
       console.warn("Omledt: apply failed", e);
+    } finally {
+      applying = false;
     }
     if (followUps < FOLLOW_UP_DELAYS.length) {
       const delay = FOLLOW_UP_DELAYS[followUps++];
@@ -112,8 +116,11 @@ function scheduleApply() {
       followUps = 0;
     }
   };
-  if (window.requestAnimationFrame) window.requestAnimationFrame(run);
-  else setTimeout(run, 16);
+  // Microtask, not rAF: MutationObserver callbacks fire as microtasks and
+  // paints only happen after the microtask queue drains, so applying here
+  // commits before the first paint of a newly inserted control.
+  if (typeof queueMicrotask === "function") queueMicrotask(run);
+  else setTimeout(run, 0);
 }
 
 // MutationObserver does not descend into shadow DOM, and HA renders the
@@ -133,6 +140,51 @@ function observeAll() {
   }
 }
 
+// Inject the target CSS for a single host element as soon as its shadow root
+// exists, so horizontal rules are in place before HA renders the children.
+// Visuals are then horizontal from first paint even if attribute removal
+// (aria-orientation, slider semantics) hasn't run yet.
+function injectCssForHost(host) {
+  try {
+    const root = host.shadowRoot;
+    if (!root) return;
+    const tag = (host.tagName || "").toLowerCase();
+    for (const t of TARGETS) {
+      if (t.host !== tag) continue;
+      const cssText =
+        (t.mode === "flip" ? flipCssFor(t.sel, t.mirror !== false) : fitCssFor(t.sel)) +
+        extraCssFor(t.host, t.sel);
+      if (cssText) {
+        injectStyle(root, `target-${t.host}-${t.sel.replace(/[^a-z]/g, "")}`, cssText);
+      }
+    }
+  } catch (e) {
+    console.warn("Omledt: early inject failed", e);
+  }
+}
+
+// Hook shadow-root creation so target hosts get their horizontal CSS before
+// their children are rendered. This is the main fix for the first-paint flash.
+(function hookAttachShadow() {
+  try {
+    const orig = Element.prototype.attachShadow;
+    if (typeof orig !== "function") return;
+    Element.prototype.attachShadow = function (init) {
+      const root = orig.call(this, init);
+      try {
+        const tag = (this.tagName || "").toLowerCase();
+        if (TARGETS.some((t) => t.host === tag) && shouldApply()) {
+          injectCssForHost(this);
+        }
+      } catch (e) {}
+      scheduleApply();
+      return root;
+    };
+  } catch (e) {
+    console.warn("Omledt: attachShadow hook failed", e);
+  }
+})();
+
 function flipCssFor(sel, mirror = true) {
   // `.controls` is a column flex container with `align-items: center`, so a
   // content-sized host plus `width: 100%` on the inner control is circular and
@@ -142,33 +194,38 @@ function flipCssFor(sel, mirror = true) {
   // HA's own `.controls > *` rule sets 24px (space-6).
   const host =
     ":host { width: 100% !important; flex: 0 0 auto !important; min-width: 0 !important; " +
-    "margin-bottom: var(--ha-space-4, 16px) !important; } ";
+    "margin-bottom: var(--ha-space-4, 16px) !important; transition: none !important; " +
+    "animation: none !important; } ";
   if (sel === "ha-control-slider") {
     return (
       host +
       "ha-control-slider { height: var(--control-slider-thickness, 130px) !important; " +
-      "min-height: 0 !important; max-height: none !important; width: 100% !important; }"
+      "min-height: 0 !important; max-height: none !important; width: 100% !important; " +
+      "transition: none !important; animation: none !important; }"
     );
   }
   if (sel === "ha-control-select") {
     return (
       host +
       "ha-control-select { height: var(--control-select-thickness, 130px) !important; " +
-      "min-height: 0 !important; max-height: none !important; width: 100% !important; }"
+      "min-height: 0 !important; max-height: none !important; width: 100% !important; " +
+      "transition: none !important; animation: none !important; }"
     );
   }
   if (sel === "ha-control-button-group") {
     return (
       host +
       "ha-control-button-group { height: var(--control-button-group-thickness, 100px) !important; " +
-      "min-height: 0 !important; max-height: none !important; width: 100% !important; }"
+      "min-height: 0 !important; max-height: none !important; width: 100% !important; " +
+      "transition: none !important; animation: none !important; }"
     );
   }
   if (sel === "ha-control-switch") {
     return (
       host +
       "ha-control-switch { height: var(--control-switch-thickness, 130px) !important; " +
-      "min-height: 0 !important; max-height: none !important; width: 100% !important; }"
+      "min-height: 0 !important; max-height: none !important; width: 100% !important; " +
+      "transition: none !important; animation: none !important; }"
     );
   }
   if (sel === ".buttons") {
@@ -176,8 +233,10 @@ function flipCssFor(sel, mirror = true) {
     return (
       host +
       ".buttons { flex-direction: " + dir + " !important; height: var(--control-switch-thickness, 130px) !important; " +
-      "min-height: 0 !important; max-height: none !important; width: 100% !important; } " +
-      ".buttons ha-control-button { flex: 1 1 0 !important; height: 100% !important; }"
+      "min-height: 0 !important; max-height: none !important; width: 100% !important; " +
+      "transition: none !important; animation: none !important; } " +
+      ".buttons ha-control-button { flex: 1 1 0 !important; height: 100% !important; " +
+      "transition: none !important; animation: none !important; }"
     );
   }
   return "";
@@ -198,13 +257,13 @@ function extraCssFor(host, sel) {
 
 function fitCssFor(sel) {
   if (sel === ".control") {
-    return ".control { width: clamp(160px, 40vh, 216px) !important; }";
+    return ".control { width: clamp(160px, 40vh, 216px) !important; transition: none !important; animation: none !important; }";
   }
   if (sel === "ha-hs-color-picker") {
-    return "ha-hs-color-picker { height: clamp(160px, 40vh, 216px) !important; }";
+    return "ha-hs-color-picker { height: clamp(160px, 40vh, 216px) !important; transition: none !important; animation: none !important; }";
   }
   if (sel === ".status") {
-    return ".status { height: clamp(160px, 40vh, 216px) !important; }";
+    return ".status { height: clamp(160px, 40vh, 216px) !important; transition: none !important; animation: none !important; }";
   }
   return "";
 }
@@ -334,17 +393,23 @@ function versionGuard() {
 }
 
 function applyAll() {
-  if (!config.enabled) {
-    revertAll();
-    return;
+  const wasApplying = applying;
+  applying = true;
+  try {
+    if (!config.enabled) {
+      revertAll();
+      return;
+    }
+    if (!shouldApply()) {
+      revertAll();
+      return;
+    }
+    versionGuard();
+    applyTargets();
+    observeAll(); // catch shadow roots created by this pass
+  } finally {
+    applying = wasApplying;
   }
-  if (!shouldApply()) {
-    revertAll();
-    return;
-  }
-  versionGuard();
-  applyTargets();
-  observeAll(); // catch shadow roots created by this pass
 }
 
 const DEV_POLL_MS = 1000;
