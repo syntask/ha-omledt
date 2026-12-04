@@ -20,10 +20,10 @@ function shouldApply() {
 }
 
 const TARGETS = [
-  { host: "ha-state-control-light-brightness", sel: "ha-control-slider", mode: "flip" },
-  { host: "ha-state-control-fan-speed", sel: "ha-control-slider", mode: "flip" },
+  { host: "ha-state-control-light-brightness", sel: "ha-control-slider", mode: "flip", mirror: false },
+  { host: "ha-state-control-fan-speed", sel: "ha-control-slider", mode: "flip", mirror: false },
   { host: "ha-state-control-fan-speed", sel: "ha-control-select", mode: "flip" },
-  { host: "ha-state-control-valve-position", sel: "ha-control-slider", mode: "flip" },
+  { host: "ha-state-control-valve-position", sel: "ha-control-slider", mode: "flip", mirror: false },
   { host: "ha-state-control-valve-buttons", sel: "ha-control-button-group", mode: "flip" },
   { host: "ha-state-control-alarm_control_panel-modes", sel: "ha-control-select", mode: "flip" },
   { host: "light-color-temp-picker", sel: "ha-control-slider", mode: "flip", inverted: true },
@@ -133,7 +133,7 @@ function observeAll() {
   }
 }
 
-function flipCssFor(sel) {
+function flipCssFor(sel, mirror = true) {
   // `.controls` is a column flex container with `align-items: center`, so a
   // content-sized host plus `width: 100%` on the inner control is circular and
   // collapses to 0. Give the host a definite width instead. The host's own
@@ -172,9 +172,10 @@ function flipCssFor(sel) {
     );
   }
   if (sel === ".buttons") {
+    const dir = mirror ? "row-reverse" : "row";
     return (
       host +
-      ".buttons { flex-direction: row !important; height: var(--control-switch-thickness, 130px) !important; " +
+      ".buttons { flex-direction: " + dir + " !important; height: var(--control-switch-thickness, 130px) !important; " +
       "min-height: 0 !important; max-height: none !important; width: 100% !important; } " +
       ".buttons ha-control-button { flex: 1 1 0 !important; height: 100% !important; }"
     );
@@ -216,18 +217,36 @@ function applyTargets() {
         const root = host.shadowRoot;
         if (!root) continue;
         const els = root.querySelectorAll(t.sel);
+        const mirror = t.mirror !== false;
         els.forEach((el) => {
           if (t.mode === "flip" && el.hasAttribute("vertical")) {
             el.setAttribute("data-omledt-vertical", "");
             el.removeAttribute("vertical");
           }
-          if (t.mode === "flip" && t.inverted && el.hasAttribute("inverted")) {
+          if (t.mode === "flip" && mirror && el.hasAttribute("inverted")) {
             el.setAttribute("data-omledt-inverted", "");
             el.removeAttribute("inverted");
           }
+          if (t.mode === "flip" && mirror && el.hasAttribute("reversed")) {
+            el.setAttribute("data-omledt-reversed", "");
+            el.removeAttribute("reversed");
+          }
+          if (t.mode === "flip" && mirror && t.sel === "ha-control-select" && !el.hasAttribute("data-omledt-select-reversed")) {
+            try {
+              el.options = (el.options || []).slice().reverse();
+              el.setAttribute("data-omledt-select-reversed", "");
+            } catch (e) {}
+          }
+          if (t.mode === "flip" && mirror && t.sel === "ha-control-button-group" && !el.hasAttribute("data-omledt-children-reversed")) {
+            try {
+              const kids = Array.from(el.children);
+              kids.reverse().forEach((k) => el.appendChild(k));
+              el.setAttribute("data-omledt-children-reversed", "");
+            } catch (e) {}
+          }
         });
         const cssText =
-          (t.mode === "flip" ? flipCssFor(t.sel) : fitCssFor(t.sel)) +
+          (t.mode === "flip" ? flipCssFor(t.sel, mirror) : fitCssFor(t.sel)) +
           extraCssFor(t.host, t.sel);
         if (cssText) {
           injectStyle(root, `target-${t.host}-${t.sel.replace(/[^a-z]/g, "")}`, cssText);
@@ -255,6 +274,33 @@ function revertAll() {
         root.querySelectorAll("[data-omledt-inverted]").forEach((el) => {
           el.setAttribute("inverted", "");
           el.removeAttribute("data-omledt-inverted");
+        });
+      } catch (e) {}
+    });
+    allRoots().forEach((root) => {
+      try {
+        root.querySelectorAll("[data-omledt-reversed]").forEach((el) => {
+          el.setAttribute("reversed", "");
+          el.removeAttribute("data-omledt-reversed");
+        });
+      } catch (e) {}
+    });
+    allRoots().forEach((root) => {
+      try {
+        root.querySelectorAll("[data-omledt-select-reversed]").forEach((el) => {
+          try { el.options = (el.options || []).slice().reverse(); } catch (e) {}
+          el.removeAttribute("data-omledt-select-reversed");
+        });
+      } catch (e) {}
+    });
+    allRoots().forEach((root) => {
+      try {
+        root.querySelectorAll("[data-omledt-children-reversed]").forEach((el) => {
+          try {
+            const kids = Array.from(el.children);
+            kids.reverse().forEach((k) => el.appendChild(k));
+          } catch (e) {}
+          el.removeAttribute("data-omledt-children-reversed");
         });
       } catch (e) {}
     });

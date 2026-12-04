@@ -9,6 +9,6 @@
   "iot_class": "calculated",
   "requirements": [],
   "single_config_entry": true,
-  "version": "1.0.5",
+  "version": "1.0.7",
   "categories": ["diy_makers"]
 }
