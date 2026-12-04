@@ -1,5 +1,7 @@
 # Contributing
 
+PRs welcome!
+
 ## Dev setup
 1. `cd dev && docker compose up -d`
 2. `python scripts/setup_dev.py`

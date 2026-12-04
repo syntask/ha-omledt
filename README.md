@@ -1,9 +1,11 @@
-# Omledt
+<center>
+<img src="docs/assets/logo.png" alt="Omledt Icon" width="128">
+<h1>Omledt</h1>
+</center>
 
-**O**ptimized **M**obile **L**andscape **E**ntity **D**etail **T**weak
+Omledt (**O**ptimized **M**obile **L**andscape **E**ntity **D**etail **T**weak - pronounced like "omelette") is a Marketplace Integration for Home Assistant that aims to make the entity detail dialog more usable on short displays by flipping switch and slider controls horizontal. 
 
-A Home Assistant integration that ships a frontend module to make entity more-info
-dialogs usable on short landscape screens (e.g. Echo Show 5, 960×480).
+This is useful for anyone who runs the Home Assistant Companion App or other 3rd party apps like Kiosk Satellite on devices with small landscape orientation displays, like the Echo Show 5. 
 
 ## Install
 
@@ -22,7 +24,7 @@ dialogs usable on short landscape screens (e.g. Echo Show 5, 960×480).
 
 ## How it works
 
-See [docs/how-it-works.md](docs/how-it-works.md).
+See [docs/how-it-works.md](docs/how-it-works.md) for more details.
 
 ## License
 
