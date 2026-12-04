@@ -7,6 +7,12 @@ PRs welcome!
 2. `python scripts/setup_dev.py`
 3. `python scripts/verify_seed.py`
 
+## Hot reload
+The dev container enables `OMLEDT_DEV=1`. With dev mode on, `omledt.js`
+polls the served module and `config.json` every second and reloads the page
+when either changes — edit and save, no version bump or restart needed. See
+`dev/README.md`.
+
 ## Code style
 ruff check + ruff format.
 

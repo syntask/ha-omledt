@@ -199,6 +199,20 @@ setting it *back* to 1.0.0 re-serves the original cached module to any browser
 that already saw 1.0.0 — the URL is identical. Either keep moving forward, or
 start a fresh browser profile.
 
+### Dev mode hot reload (no version bump, no restart)
+
+The dev container sets `OMLEDT_DEV=1`, which makes `_write_config_sync` write
+`"dev": true` into `config.json`. When `config.dev` is true, `omledt.js`
+polls `/omledt/omledt.js` and `/omledt/config.json` every second and calls
+`location.reload()` when either ETag changes. So in dev:
+
+1. Edit `custom_components/omledt/frontend/omledt.js` (or change an option).
+2. Save — the browser reloads itself within ~1s.
+
+No `VERSION` bump, no `docker compose restart`, no `playwright-cli reload`
+needed for the module itself. Keep the version-bump flow above for releases and
+for any browser running with `dev: false`.
+
 ## What to assert
 
 At **960×480** (the motivating device):

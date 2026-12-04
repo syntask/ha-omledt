@@ -8,4 +8,5 @@ services:
       - ../custom_components:/config/custom_components
     environment:
       TZ: ${TZ:-UTC}
+      OMLEDT_DEV: "1"
     restart: unless-stopped

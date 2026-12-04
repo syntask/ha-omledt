@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 from pathlib import Path
 from typing import Any
 
@@ -15,6 +16,10 @@ from .const import DEFAULTS, DOMAIN, URL_BASE, VERSION
 
 FRONTEND_DIR = Path(__file__).parent / "frontend"
 CONFIG_JSON = FRONTEND_DIR / "config.json"
+
+
+def _dev_mode() -> bool:
+    return os.environ.get("OMLEDT_DEV", "").strip().lower() in ("1", "true", "yes", "on")
 
 
 def _options(entry: ConfigEntry) -> dict[str, Any]:
@@ -30,6 +35,7 @@ def _write_config_sync(entry: ConfigEntry) -> None:
         "enabled": bool(cfg["enabled"]),
         "threshold": int(cfg["threshold"]),
         "version": VERSION,
+        "dev": _dev_mode(),
     }
     CONFIG_JSON.write_text(json.dumps(payload, indent=2) + "\n")
 

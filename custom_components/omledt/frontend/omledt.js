@@ -1,5 +1,5 @@
 /* Omledt frontend module */
-const DEFAULTS = { enabled: true, threshold: 500 };
+const DEFAULTS = { enabled: true, threshold: 500, dev: false };
 
 let config = { ...DEFAULTS, version: "1.0.0" };
 
@@ -289,8 +289,37 @@ function applyAll() {
   observeAll(); // catch shadow roots created by this pass
 }
 
+const DEV_POLL_MS = 1000;
+
+async function fetchEtag(url) {
+  try {
+    const res = await fetch(url, { method: "HEAD", cache: "no-store" });
+    return res.headers.get("etag") || res.headers.get("last-modified");
+  } catch (e) {
+    return null;
+  }
+}
+
+async function startDevHotReload() {
+  if (!config.dev) return;
+  const urls = ["/omledt/omledt.js", "/omledt/config.json"];
+  const last = {};
+  for (const u of urls) last[u] = await fetchEtag(u);
+  setInterval(async () => {
+    for (const u of urls) {
+      const etag = await fetchEtag(u);
+      if (last[u] && etag && etag !== last[u]) {
+        location.reload();
+        return;
+      }
+      if (etag) last[u] = etag;
+    }
+  }, DEV_POLL_MS);
+}
+
 (async function init() {
   await loadConfig();
+  void startDevHotReload();
   const mql = window.matchMedia(`(max-height: ${config.threshold}px)`);
   const onChange = () => {
     if (shouldApply()) applyAll();

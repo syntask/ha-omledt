@@ -1,5 +1,6 @@
 {
-  "enabled": false,
+  "enabled": true,
   "threshold": 500,
-  "version": "1.0.3"
+  "version": "1.0.4",
+  "dev": false
 }
