@@ -1,6 +1,6 @@
 {
   "enabled": true,
   "threshold": 500,
-  "version": "1.0.8",
+  "version": "0.1.0",
   "dev": false
 }
