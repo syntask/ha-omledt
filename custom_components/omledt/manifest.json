@@ -1,13 +1,14 @@
 {
   "domain": "omledt",
   "name": "Omledt",
-  "codeowners": ["@isaac"],
+  "codeowners": ["@syntask"],
   "config_flow": true,
   "dependencies": ["frontend", "http"],
-  "documentation": "https://github.com/isaac/ha-omledt",
-  "issue_tracker": "https://github.com/isaac/ha-omledt/issues",
+  "documentation": "https://github.com/syntask/ha-omledt",
+  "issue_tracker": "https://github.com/syntask/ha-omledt/issues",
   "iot_class": "calculated",
   "requirements": [],
   "single_config_entry": true,
-  "version": "1.0.3"
+  "version": "1.0.3",
+  "categories": ["diy_makers"]
 }

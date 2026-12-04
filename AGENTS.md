@@ -41,7 +41,7 @@ custom_components/omledt/
 ├── config_flow.py         # one-step setup, options flow
 ├── const.py               # URL_BASE, VERSION, DEFAULTS
 ├── manifest.json          # dependencies: frontend, http
-├── strings.json, translations/
+├── translations/
 ├── frontend/
 │   ├── omledt.js          # ← all the behaviour lives here
 │   └── config.json        # options served to the module (rewritten at runtime)
@@ -50,7 +50,7 @@ dev/                       # docker-compose + seeded HA config, live-mounted
 scripts/                   # setup_dev.py (onboard+mint token), verify_seed.py
 tests/                     # pytest (Python) + tests/frontend/ (Playwright)
 docs/                      # how-it-works.md, testing.md, screenshots/
-.github/                   # CI (hassfest, HACS, ruff+pytest), issue/PR templates
+.github/                   # CI (hassfest, HACS action, ruff+pytest), issue/PR templates
 ```
 
 ### Where to find things

@@ -9,11 +9,12 @@ This is useful for anyone who runs the Home Assistant Companion App or other 3rd
 
 ## Install
 
-[![Open your Home Assistant instance and open a repository inside the Home Assistant Community Store.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=syntask&repository=ha-omledt&category=integration)
+[![Open your Home Assistant instance and open a repository in the Marketplace.](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=syntask&repository=ha-omledt&category=integration)
 
-1. Add this repository as a custom repository in HACS (category: Integration).
-2. Download "Omledt".
-3. The integration is configured automatically; no restart required.
+1. Open **Settings → Marketplace** in Home Assistant.
+2. Select **Add from link** and enter `syntask/ha-omledt` (or the full repository URL).
+3. Select **Install**, then finish the setup flow under **Settings → Devices & services**.
+4. The integration is configured automatically; no restart required.
 
 ## Options
 
