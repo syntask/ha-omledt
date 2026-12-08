@@ -16,13 +16,11 @@ async def test_setup_with_mock_entry(hass: HomeAssistant):
     entry.add_to_hass(hass)
     assert await async_setup_entry(hass, entry) is True
     assert hass.data[DOMAIN]["static_registered"] is True
-    hass.data.get("frontend_extra_module_url", set()) or set()
-    # fallback attribute names
-    found = any(
-        "extra_module" in key
-        and isinstance(val, set)
-        and f"{URL_BASE}/omledt.js?v={VERSION}" in val
-        for key, val in hass.data.items()
+    from homeassistant.components.frontend import DATA_EXTRA_MODULE_URL
+
+    manager = hass.data.get(DATA_EXTRA_MODULE_URL)
+    found = manager is not None and f"{URL_BASE}/omledt.js?v={VERSION}" in getattr(
+        manager, "urls", manager
     )
     assert found, "extra js url not registered"
 
@@ -53,10 +51,10 @@ async def test_unload_removes_js_url(hass: HomeAssistant):
     entry.add_to_hass(hass)
     await async_setup_entry(hass, entry)
     # capture
-    urls_before = set()
-    for key, val in hass.data.items():
-        if "extra_module" in key and isinstance(val, set):
-            urls_before |= val
+    from homeassistant.components.frontend import DATA_EXTRA_MODULE_URL
+
+    manager = hass.data.get(DATA_EXTRA_MODULE_URL)
+    _ = set(getattr(manager, "urls", set()) or set())
     assert await async_unload_entry(hass, entry) is True
     # remove_extra_js_url called in on_unload callback during setup? Actually entry.async_on_unload callbacks run on unload of entry, not async_unload_entry.
     # We registered remove in on_unload; HA calls unload callbacks automatically? In tests manual. Call entry.async_unload?
