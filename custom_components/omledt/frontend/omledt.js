@@ -422,7 +422,7 @@ function applyLayoutCss() {
     // more-info-light: drop the icon-button-group bottom margin.
     findAll("more-info-light").forEach((host) => {
       if (!host.shadowRoot) return;
-      injectStyle(host.shadowRoot, "target-layout-ibg", "ha-icon-button-group { margin-bottom: 0 !important; } .controls { margin-bottom: 0 !important; }");
+      injectStyle(host.shadowRoot, "target-layout-ibg", "ha-icon-button-group { margin-bottom: 0 !important; } .controls { margin-bottom: var(--ha-space-2) !important; }");
     });
     // ha-more-info-favorites: auto min-width for the sortable container.
     findAll("ha-more-info-favorites").forEach((host) => {
