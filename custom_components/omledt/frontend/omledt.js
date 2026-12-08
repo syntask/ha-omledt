@@ -396,30 +396,24 @@ function versionGuard() {
 // Layout tweaks for very short landscape viewports (e.g. Echo Show 5 at 787x393).
 // These are injected as CSS into the relevant shadow roots. They are reverted
 // automatically because revertAll() removes every style[data-omledt].
-const MORE_INFO_LAYOUT_ALLOW = new Set([
-  "more-info-light", "more-info-fan", "more-info-switch", "more-info-valve",
-  "more-info-alarm", "more-info-cover", "more-info-climate", "more-info-humidifier",
-  "more-info-lock", "more-info-remote", "more-info-counter", "more-info-input",
-  "more-info-humidifier",
-]);
-function inMoreInfo(el) {
+// Only the PRIMARY control area of a more-info dialog: the host must be
+// inside a `.controls` element that is a direct child of a more-info-*
+// component. Mini controls in group detail menus and dashboard cards are
+// not inside such a `.controls`, so they are excluded.
+function inMainControl(el) {
   let cur = el;
-  let nearest = null;
-  let hasGroup = false;
   while (cur) {
-    if (cur.tagName) {
-      const tag = cur.tagName.toLowerCase();
-      if (tag.startsWith("more-info-")) {
-        if (tag === "more-info-group") hasGroup = true;
-        if (!nearest) nearest = tag;
+    // check if current element is a .controls whose parent is a more-info-*
+    if (cur.classList && cur.classList.contains("controls")) {
+      const parent = (cur.parentNode && cur.parentNode.host) ? cur.parentNode.host : cur.parentElement;
+      if (parent && parent.tagName && parent.tagName.toLowerCase().startsWith("more-info-")) {
+        return true;
       }
     }
     if (cur.parentNode && cur.parentNode.host) cur = cur.parentNode.host;
     else cur = cur.parentElement;
   }
-  if (hasGroup) return false;
-  if (!nearest) return false;
-  return MORE_INFO_LAYOUT_ALLOW.has(nearest);
+  return false;
 }
 
 function applyLayoutCss() {
@@ -442,25 +436,25 @@ function applyLayoutCss() {
     });
     // ha-control-slider: shorter height and tighter corner radius.
     findAll("ha-control-slider").forEach((host) => {
-      if (!inMoreInfo(host)) return;
+      if (!inMainControl(host)) return;
       if (!host.shadowRoot) return;
       injectStyle(host.shadowRoot, "target-layout-slider", ".container { --control-slider-border-radius: var(--ha-border-radius-3xl) !important; }");
     });
     // ha-control-select: tighter corner radius.
     findAll("ha-control-select").forEach((host) => {
-      if (!inMoreInfo(host)) return;
+      if (!inMainControl(host)) return;
       if (!host.shadowRoot) return;
       injectStyle(host.shadowRoot, "target-layout-select", ":host, .container { --control-select-border-radius: var(--ha-border-radius-3xl) !important; --control-select-button-border-radius: var(--ha-border-radius-3xl) !important; --control-select-menu-border-radius: var(--ha-border-radius-3xl) !important; }");
     });
     // ha-control-switch: tighter corner radius.
     findAll("ha-control-switch").forEach((host) => {
-      if (!inMoreInfo(host)) return;
+      if (!inMainControl(host)) return;
       if (!host.shadowRoot) return;
       injectStyle(host.shadowRoot, "target-layout-switch", ":host, .container { --control-switch-border-radius: var(--ha-border-radius-3xl) !important; }");
     });
     // ha-control-button-group: tighter corner radius on inner buttons.
     findAll("ha-control-button-group").forEach((host) => {
-      if (!inMoreInfo(host)) return;
+      if (!inMainControl(host)) return;
       if (!host.shadowRoot) return;
       injectStyle(host.shadowRoot, "target-layout-buttongroup", "ha-control-button { --control-button-border-radius: var(--ha-border-radius-3xl) !important; }");
     });
@@ -481,7 +475,6 @@ function applyLayoutCss() {
           if (!host.shadowRoot) return;
           const tag = (host.tagName || "").toLowerCase();
           if (!tag.startsWith("more-info-")) return;
-          if (!MORE_INFO_LAYOUT_ALLOW.has(tag)) return;
           if (!host.shadowRoot.querySelector(".controls")) return;
           injectStyle(host.shadowRoot, "target-layout-controls", ".controls { margin-bottom: var(--ha-space-2) !important; }");
         });
