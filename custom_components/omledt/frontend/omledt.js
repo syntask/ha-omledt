@@ -422,12 +422,12 @@ function applyLayoutCss() {
     // more-info-light: drop the icon-button-group bottom margin.
     findAll("more-info-light").forEach((host) => {
       if (!host.shadowRoot) return;
-      injectStyle(host.shadowRoot, "target-layout-ibg", "ha-icon-button-group { margin-bottom: 0 !important; }");
+      injectStyle(host.shadowRoot, "target-layout-ibg", "ha-icon-button-group { margin-bottom: 0 !important; } .controls { margin-bottom: 0 !important; }");
     });
     // ha-more-info-favorites: auto min-width for the sortable container.
     findAll("ha-more-info-favorites").forEach((host) => {
       if (!host.shadowRoot) return;
-      injectStyle(host.shadowRoot, "target-layout-fav", "ha-sortable .container { min-width: auto !important; }");
+      injectStyle(host.shadowRoot, "target-layout-fav", "ha-sortable .container { max-width: none !important; }");
     });
     // Wrap ha-icon-button-group + ha-more-info-light-favorite-colors (when siblings)
     // in a horizontal flex container.
@@ -436,6 +436,10 @@ function applyLayoutCss() {
       if (!root) return;
       const ibg = root.querySelector("ha-icon-button-group");
       const fav = root.querySelector("ha-more-info-light-favorite-colors");
+      const sep = document.createElement("div");
+      sep.style.width = "1px";
+      sep.style.height = "100%";
+      sep.style.backgroundColor = "rgba(var(--rgb-primary-text-color), .15)";
       if (!ibg || !fav) return;
       if (ibg.parentElement === fav.parentElement && ibg.parentElement && ibg.parentElement.classList && ibg.parentElement.classList.contains("omledt-wrap")) return;
       if (ibg.parentElement !== fav.parentElement) return;
@@ -454,6 +458,7 @@ function applyLayoutCss() {
       const first = i1 < i2 ? ibg : fav;
       parent.insertBefore(wrap, first);
       wrap.appendChild(ibg);
+      wrap.appendChild(sep);
       wrap.appendChild(fav);
     });
   } catch (e) {
