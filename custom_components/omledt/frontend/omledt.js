@@ -207,7 +207,7 @@ function flipCssFor(sel, mirror = true) {
   if (sel === "ha-control-select") {
     return (
       host +
-      "ha-control-select { height: var(--control-select-thickness, 130px) !important; " +
+      "ha-control-select { height: 100px !important; " +
       "min-height: 0 !important; max-height: none !important; width: 100% !important; " +
       "transition: none !important; animation: none !important; }"
     );
@@ -223,7 +223,7 @@ function flipCssFor(sel, mirror = true) {
   if (sel === "ha-control-switch") {
     return (
       host +
-      "ha-control-switch { height: var(--control-switch-thickness, 130px) !important; " +
+      "ha-control-switch { height: 100px !important; " +
       "min-height: 0 !important; max-height: none !important; width: 100% !important; " +
       "transition: none !important; animation: none !important; }"
     );
@@ -232,7 +232,7 @@ function flipCssFor(sel, mirror = true) {
     const dir = mirror ? "row-reverse" : "row";
     return (
       host +
-      ".buttons { flex-direction: " + dir + " !important; height: var(--control-switch-thickness, 130px) !important; " +
+      ".buttons { flex-direction: " + dir + " !important; height: 100px !important; " +
       "min-height: 0 !important; max-height: none !important; width: 100% !important; " +
       "transition: none !important; animation: none !important; } " +
       ".buttons ha-control-button { flex: 1 1 0 !important; height: 100% !important; " +
@@ -418,6 +418,21 @@ function applyLayoutCss() {
     findAll("ha-control-slider").forEach((host) => {
       if (!host.shadowRoot) return;
       injectStyle(host.shadowRoot, "target-layout-slider", ".container { --control-slider-border-radius: var(--ha-border-radius-3xl) !important; }");
+    });
+    // ha-control-select: tighter corner radius.
+    findAll("ha-control-select").forEach((host) => {
+      if (!host.shadowRoot) return;
+      injectStyle(host.shadowRoot, "target-layout-select", ":host, .container { --control-select-border-radius: var(--ha-border-radius-3xl) !important; --control-select-button-border-radius: var(--ha-border-radius-3xl) !important; --control-select-menu-border-radius: var(--ha-border-radius-3xl) !important; }");
+    });
+    // ha-control-switch: tighter corner radius.
+    findAll("ha-control-switch").forEach((host) => {
+      if (!host.shadowRoot) return;
+      injectStyle(host.shadowRoot, "target-layout-switch", ":host, .container { --control-switch-border-radius: var(--ha-border-radius-3xl) !important; }");
+    });
+    // ha-control-button-group: tighter corner radius on inner buttons.
+    findAll("ha-control-button-group").forEach((host) => {
+      if (!host.shadowRoot) return;
+      injectStyle(host.shadowRoot, "target-layout-buttongroup", "ha-control-button { --control-button-border-radius: var(--ha-border-radius-3xl) !important; }");
     });
     // more-info-light: drop the icon-button-group bottom margin.
     findAll("more-info-light").forEach((host) => {
