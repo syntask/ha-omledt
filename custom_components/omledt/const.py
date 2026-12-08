@@ -2,7 +2,7 @@
 
 DOMAIN = "omledt"
 URL_BASE = "/omledt"
-VERSION = "0.1.1"
+VERSION = "0.1.2"
 
 DEFAULTS = {
     "enabled": True,

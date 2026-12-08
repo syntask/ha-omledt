@@ -1,7 +1,7 @@
 /* Omledt frontend module */
 const DEFAULTS = { enabled: true, threshold: 500, dev: false };
 
-let config = { ...DEFAULTS, version: "0.1.1" };
+let config = { ...DEFAULTS, version: "0.1.2" };
 
 async function loadConfig() {
   try {
