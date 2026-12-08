@@ -1,7 +1,7 @@
 /* Omledt frontend module */
 const DEFAULTS = { enabled: true, threshold: 500, dev: false };
 
-let config = { ...DEFAULTS, version: "0.1.0" };
+let config = { ...DEFAULTS, version: "0.1.1" };
 
 async function loadConfig() {
   try {
@@ -199,7 +199,7 @@ function flipCssFor(sel, mirror = true) {
   if (sel === "ha-control-slider") {
     return (
       host +
-      "ha-control-slider { height: var(--control-slider-thickness, 130px) !important; " +
+      "ha-control-slider { height: 100px !important; " +
       "min-height: 0 !important; max-height: none !important; width: 100% !important; " +
       "transition: none !important; animation: none !important; }"
     );
@@ -319,6 +319,7 @@ function applyTargets() {
 
 function revertAll() {
   try {
+    unwrapLayoutWrappers();
     // restore vertical attributes
     allRoots().forEach((root) => {
       try {
@@ -392,6 +393,89 @@ function versionGuard() {
   } catch (e) {}
 }
 
+// Layout tweaks for very short landscape viewports (e.g. Echo Show 5 at 787x393).
+// These are injected as CSS into the relevant shadow roots. They are reverted
+// automatically because revertAll() removes every style[data-omledt].
+function applyLayoutCss() {
+  try {
+    // ha-more-info-info: tighten vertical padding of the scrollable content.
+    findAll("ha-more-info-info").forEach((host) => {
+      if (!host.shadowRoot) return;
+      injectStyle(host.shadowRoot, "target-layout-content", "div.content { padding-top: 8px !important; padding-bottom: 8px !important; }");
+    });
+    // ha-more-info-state-header: smaller state text, smaller last-changed, tighter time-row.
+    findAll("ha-more-info-state-header").forEach((host) => {
+      if (!host.shadowRoot) return;
+      injectStyle(
+        host.shadowRoot,
+        "target-layout-state",
+        "p.state { font-size: 24px !important; } " +
+        "p.last-changed { font-size: var(--ha-font-size-m) !important; } " +
+        "div.time-row { margin-bottom: var(--ha-space-3) !important; }"
+      );
+    });
+    // ha-control-slider: shorter height and tighter corner radius.
+    findAll("ha-control-slider").forEach((host) => {
+      if (!host.shadowRoot) return;
+      injectStyle(host.shadowRoot, "target-layout-slider", ".container { --control-slider-border-radius: var(--ha-border-radius-3xl) !important; }");
+    });
+    // more-info-light: drop the icon-button-group bottom margin.
+    findAll("more-info-light").forEach((host) => {
+      if (!host.shadowRoot) return;
+      injectStyle(host.shadowRoot, "target-layout-ibg", "ha-icon-button-group { margin-bottom: 0 !important; }");
+    });
+    // ha-more-info-favorites: auto min-width for the sortable container.
+    findAll("ha-more-info-favorites").forEach((host) => {
+      if (!host.shadowRoot) return;
+      injectStyle(host.shadowRoot, "target-layout-fav", "ha-sortable .container { min-width: auto !important; }");
+    });
+    // Wrap ha-icon-button-group + ha-more-info-light-favorite-colors (when siblings)
+    // in a horizontal flex container.
+    findAll("more-info-light").forEach((host) => {
+      const root = host.shadowRoot;
+      if (!root) return;
+      const ibg = root.querySelector("ha-icon-button-group");
+      const fav = root.querySelector("ha-more-info-light-favorite-colors");
+      if (!ibg || !fav) return;
+      if (ibg.parentElement === fav.parentElement && ibg.parentElement && ibg.parentElement.classList && ibg.parentElement.classList.contains("omledt-wrap")) return;
+      if (ibg.parentElement !== fav.parentElement) return;
+      const parent = ibg.parentElement;
+      // only wrap if they are adjacent siblings
+      const siblings = Array.from(parent.children);
+      const i1 = siblings.indexOf(ibg), i2 = siblings.indexOf(fav);
+      if (Math.abs(i1 - i2) !== 1) return;
+      const wrap = document.createElement("div");
+      wrap.className = "omledt-wrap";
+      wrap.style.display = "flex";
+      wrap.style.flexDirection = "row";
+      wrap.style.justifyContent = "center";
+      wrap.style.alignItems = "center";
+      wrap.style.gap = "8px";
+      const first = i1 < i2 ? ibg : fav;
+      parent.insertBefore(wrap, first);
+      wrap.appendChild(ibg);
+      wrap.appendChild(fav);
+    });
+  } catch (e) {
+    console.warn("Omledt: layout css pass failed", e);
+  }
+}
+
+function unwrapLayoutWrappers() {
+  try {
+    allRoots().forEach((root) => {
+      try {
+        root.querySelectorAll(".omledt-wrap").forEach((w) => {
+          const parent = w.parentElement;
+          if (!parent) return;
+          while (w.firstChild) parent.insertBefore(w.firstChild, w);
+          w.remove();
+        });
+      } catch (e) {}
+    });
+  } catch (e) {}
+}
+
 function applyAll() {
   const wasApplying = applying;
   applying = true;
@@ -406,6 +490,7 @@ function applyAll() {
     }
     versionGuard();
     applyTargets();
+    applyLayoutCss();
     observeAll(); // catch shadow roots created by this pass
   } finally {
     applying = wasApplying;
