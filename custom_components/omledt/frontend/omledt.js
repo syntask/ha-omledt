@@ -437,12 +437,24 @@ function applyLayoutCss() {
     // more-info-light: drop the icon-button-group bottom margin.
     findAll("more-info-light").forEach((host) => {
       if (!host.shadowRoot) return;
-      injectStyle(host.shadowRoot, "target-layout-ibg", "ha-icon-button-group { margin-bottom: 0 !important; } .controls { margin-bottom: var(--ha-space-2) !important; }");
+      injectStyle(host.shadowRoot, "target-layout-ibg", "ha-icon-button-group { margin-bottom: 0 !important; }");
     });
     // ha-more-info-favorites: auto min-width for the sortable container.
     findAll("ha-more-info-favorites").forEach((host) => {
       if (!host.shadowRoot) return;
       injectStyle(host.shadowRoot, "target-layout-fav", "ha-sortable .container { max-width: none !important; }");
+    });
+    // Generic: tighten .controls bottom margin in every more-info dialog that has one.
+    allRoots().forEach((root) => {
+      try {
+        root.querySelectorAll("*").forEach((host) => {
+          if (!host.shadowRoot) return;
+          const tag = (host.tagName || "").toLowerCase();
+          if (!tag.startsWith("more-info-")) return;
+          if (!host.shadowRoot.querySelector(".controls")) return;
+          injectStyle(host.shadowRoot, "target-layout-controls", ".controls { margin-bottom: var(--ha-space-2) !important; }");
+        });
+      } catch (e) {}
     });
     // Wrap ha-icon-button-group + ha-more-info-light-favorite-colors (when siblings)
     // in a horizontal flex container.
