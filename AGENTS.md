@@ -215,7 +215,7 @@ for any browser running with `dev: false`.
 
 ## What to assert
 
-At **960×480** (the motivating device):
+At **787x393** (the motivating device):
 
 - slider has no `vertical` attribute, `aria-orientation="horizontal"`,
   `width > height` **and `width > 0`**
